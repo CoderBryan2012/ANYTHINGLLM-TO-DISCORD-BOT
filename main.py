@@ -62,7 +62,7 @@ async def on_message(message):
                     "Content-Type": "application/json"
                 }
                 payload = {
-                    "message": user_query,
+                    "message": f"@agent {user_query}",
                     "mode": "chat" 
                 }
 
