@@ -1,6 +1,9 @@
 # ANYTHINGLLM-TO-DISCORD-BOT
 ### Explanation:
+⚠️WARNING! WHEN CHOOSING THE NAME OF YOUR ANYTHINGLLM BOT, IT MUST SPECIFICALLY BE THE FOLDER IN THE USERDATA. THE COMMON LOCATION IS **C:\Users\<user>\AppData\Roaming\anythingllm-desktop\storage\lancedb** ⚠️.
+
 This project uses mainly python to create a connect a local AI application (AnythingLLM) to Discord.
+
 Official Video: [Can an AI discord bot replace someone’s online identity in Discord?](https://youtu.be/R4jhLV136LI)
 - **Up-To-Date:** Uses AnythingLLM version v1.18.0 and Python 3.8.
 
