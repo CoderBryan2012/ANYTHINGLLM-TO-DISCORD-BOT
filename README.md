@@ -5,7 +5,7 @@
 This project uses mainly python to create a connect a local AI application (AnythingLLM) to Discord.
 
 Official Video: [Can an AI discord bot replace someone’s online identity in Discord?](https://youtu.be/R4jhLV136LI)
-- **Up-To-Date:** Uses AnythingLLM version v1.18.0 and Python 3.8.
+- **Up-To-Date:** Uses AnythingLLM version v1.19.0 and Python 3.15.3
 
 ## Quick Start
 1. **Unpack the Files**
@@ -23,5 +23,5 @@ After running the script, you can experiment with the code or report issues / id
 - Discord App
 - AnythingLLM
 - Code Editor (maybe)
-- Python - Discord Library
+- Python - Discord, OS, Shutil Libraries
 
