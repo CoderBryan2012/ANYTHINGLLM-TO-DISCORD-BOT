@@ -1,6 +1,6 @@
 # ANYTHINGLLM-TO-DISCORD-BOT
 ### Explanation:
-⚠️WARNING! WHEN CHOOSING THE NAME OF YOUR ANYTHINGLLM BOT, IT MUST SPECIFICALLY BE THE FOLDER IN THE USERDATA. THE COMMON LOCATION IS **C:\Users\<user>\AppData\Roaming\anythingllm-desktop\storage\lancedb** ⚠️.
+⚠️WARNING! WHEN CHOOSING THE NAME OF YOUR ANYTHINGLLM BOT, IT MUST SPECIFICALLY BE THE FOLDER IN THE USERDATA. THE COMMON LOCATION IS **C:\Users\username\AppData\Roaming\anythingllm-desktop\storage\lancedb** ⚠️.
 
 This project uses mainly python to create a connect a local AI application (AnythingLLM) to Discord.
 
