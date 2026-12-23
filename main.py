@@ -19,7 +19,8 @@ WORKSPACES = {
     "!ask": os.getenv("WORKSPACE_DEFAULT"),
     "!gpt": os.getenv("WORKSPACE_GPT"),
     "!gemini": os.getenv("WORKSPACE_GEMINI"),
-    "!local": os.getenv("WORKSPACE_OLLAMA")
+    "!local": os.getenv("WORKSPACE_OLLAMA"),
+    "!groq": os.getenv("WORKSPACE_GROQ"),
 }
 
 
