@@ -15,14 +15,13 @@ load_dotenv(dotenv_path=env_path)
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 ANYTHINGLLM_URL = os.getenv("ANYTHINGLLM_URL", "http://localhost:3001")
 ANYTHINGLLM_API_KEY = os.getenv("ANYTHINGLLM_API_KEY")
-WORKSPACE_SLUG = os.getenv("ANYTHINGLLM_WORKSPACE")
+WORKSPACES = {
+    "!ask": os.getenv("WORKSPACE_DEFAULT"),
+    "!gpt": os.getenv("WORKSPACE_GPT"),
+    "!gemini": os.getenv("WORKSPACE_GEMINI"),
+    "!local": os.getenv("WORKSPACE_OLLAMA")
+}
 
-# Construct the API endpoint
-if WORKSPACE_SLUG and ANYTHINGLLM_URL:
-    API_ENDPOINT = f"{ANYTHINGLLM_URL}/api/v1/workspace/{WORKSPACE_SLUG}/chat"
-else:
-    API_ENDPOINT = None
-    print("⚠️ Warning: AnythingLLM URL or Workspace Slug not found in environment.")
 
 # Initialize Discord Client
 intents = discord.Intents.default()
@@ -31,65 +30,112 @@ client = discord.Client(intents=intents)
 
 @client.event
 async def on_ready():
-    print(f'✅ Logged in as {client.user}')
-    if WORKSPACE_SLUG:
-        print(f'🤖 Connected to AnythingLLM workspace: {WORKSPACE_SLUG}')
+    print(f"✅ Logged in as {client.user}")
+    print("🤖 Available AI workspaces:")
+
+    for command, workspace in WORKSPACES.items():
+        if workspace:
+            print(f"   {command} -> {workspace}")
+        else:
+            print(f"   {command} -> Not configured")
+
+
+import asyncio
 
 @client.event
 async def on_message(message):
-    # Ignore messages from the bot itself
+
     if message.author == client.user:
         return
 
-    # Command: !ask <your question>
-    if message.content.startswith("!ask"):
-        user_query = message.content[len("!ask"):].strip()
-        
-        if not user_query:
-            await message.channel.send("❌ Please provide a question. Usage: `!ask <your question>`")
+    command, _, user_query = message.content.partition(" ")
+
+    # Check whether the command exists
+    if command not in WORKSPACES:
+        return
+
+    if not user_query.strip():
+        await message.channel.send(
+            f"Please provide a question. Usage: `{command} <question>`"
+        )
+        return
+
+    workspace = WORKSPACES[command]
+
+    if not workspace or not ANYTHINGLLM_API_KEY:
+        await message.channel.send(
+            "Bot configuration is missing."
+        )
+        return
+
+    api_endpoint = (
+        f"{ANYTHINGLLM_URL}/api/v1/workspace/"
+        f"{workspace}/chat"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {ANYTHINGLLM_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "message": f"@agent {user_query}",
+        "mode": "chat"
+    }
+
+    async with message.channel.typing():
+        try:
+            response = await asyncio.to_thread(
+                requests.post,
+                api_endpoint,
+                headers=headers,
+                json=payload,
+                timeout=500
+            )
+
+            if response.status_code != 200:
+                print("API Error:", response.text)
+
+                await message.channel.send(
+                    f"AnythingLLM error: {response.status_code}"
+                )
+                return
+
+            data = response.json()
+
+            ai_response = data.get("textResponse")
+            sources = data.get("sources") or []
+            metrics = data.get("metrics") or {}
+
+            if data.get("error") or not ai_response:
+                print("API Error:", data.get("error"))
+                await message.channel.send("❌ No valid AI response.")
+                return
+
+            final_output = ai_response
+
+            if sources:
+                source_list = "\n".join(
+                    f"• {s.get('title', 'Source')}"
+                    for s in sources[:3]
+                )
+                final_output += f"\n\n📚 Sources:\n{source_list}"
+
+            # Display the actual model used
+            model = metrics.get("model", "Unknown")
+            final_output += f"\n\n🤖 Model: {model}"
+
+            for i in range(0, len(final_output), 2000):
+                await message.channel.send(final_output[i:i + 2000])
+
             return
 
-        # Indicate typing while waiting for AI
-        async with message.channel.typing():
-            try:
-                if not API_ENDPOINT or not ANYTHINGLLM_API_KEY:
-                    await message.channel.send("❌ **Error:** Bot configuration missing. Check console logs.")
-                    return
+        except requests.RequestException as e:
+            await message.channel.send(
+                "Unable to connect to AnythingLLM."
+            )
+            print(e)
 
-                # Prepare API Request
-                headers = {
-                    "Authorization": f"Bearer {ANYTHINGLLM_API_KEY}",
-                    "Content-Type": "application/json"
-                }
-                payload = {
-                    "message": f"@agent {user_query}",
-                    "mode": "chat" 
-                }
-
-                # Send request to AnythingLLM
-                response = requests.post(API_ENDPOINT, headers=headers, json=payload, timeout=500)   
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    ai_response = data.get("textResponse", "No response received.")
-                    sources = data.get("sources", [])
-
-                    # Format Output
-                    final_output = f"{ai_response}"
-                    
-                    if sources:
-                        # Limit sources to top 3 to avoid huge messages
-                        source_list = "\n".join([f"• [{s['title']}]({s['url']})" if s.get('url') else f"• {s['title']}" for s in sources[:3]])
-                        final_output += f"\n\n📚 *Sources:*\n{source_list}"
-
-                    await message.channel.send(final_output)
-                else:
-                    await message.channel.send(f"❌ **Error:** Failed to contact AnythingLLM (Status: {response.status_code})")
-                    print(f"API Error: {response.text}")
-
-            except Exception as e:
-                await message.channel.send(f"❌ **Exception:** {str(e)}")
-                print(f"Python Exception: {e}")
 
 # Start the Bot
 if __name__ == "__main__":
